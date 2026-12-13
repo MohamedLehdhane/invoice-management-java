@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+    <title>Système de Facturation et Devis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        },
+                        accent: {
+                            500: '#06b6d4',
+                        }
+                    },
+                    animation: {
+                        'fade-in-down': 'fadeInDown 0.8s ease-out',
+                        'fade-in-up': 'fadeInUp 1s ease-out 0.2s both',
+                        'slide-in-right': 'slideInRight 0.5s ease-out',
+                        'slide-in-down': 'slideInDown 0.4s ease-out',
+                    },
+                    keyframes: {
+                        fadeInDown: {
+                            '0%': { opacity: '0', transform: 'translateY(-30px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(30px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        slideInRight: {
+                            '0%': { opacity: '0', transform: 'translateX(20px)' },
+                            '100%': { opacity: '1', transform: 'translateX(0)' },
+                        },
+                        slideInDown: {
+                            '0%': { opacity: '0', transform: 'translateY(-20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .bg-gradient-primary { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
+        .bg-gradient-blue { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+        .bg-gradient-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .bg-gradient-red { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+        .bg-gradient-purple { background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); }
+        .shadow-primary { box-shadow: 0 8px 25px rgba(59, 130, 246, 0.1); }
+        .shadow-primary-hover { box-shadow: 0 12px 35px rgba(59, 130, 246, 0.15); }
+        .border-primary { border-color: #3b82f6; }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #3b82f6, #2563eb);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .stat-card:hover::before { opacity: 1; }
+        .btn-shine::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        .btn-shine:hover::before { left: 100%; }
+        .table-hover tr:hover td { background-color: #f8fafc; }
+        emoji, [class*="emoji"], em::before, em::after { color: initial !important; filter: none !important; -webkit-filter: none !important; }
+    </style>
+</head>
+<body class="bg-gradient-primary min-h-screen p-5 font-sans text-slate-600">
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="text-center text-primary-700 mb-10 animate-fade-in-down drop-shadow-sm">
+        <h1 class="text-5xl md:text-6xl font-bold mb-2"> Système de Facturation et Devis</h1>
+        <p class="text-xl opacity-90 text-primary-600">Gestion Complète des Clients, Factures et Devis</p>
+    </div>
+
+    <!-- Flash messages -->
+    <div th:if="${message}" class="bg-green-50 text-green-800 border-l-4 border-green-500 p-3 rounded-lg mb-4 flex items-center gap-3 animate-slide-in-down">
+        <span class="text-xl"></span>
+        <span th:text="${message}"></span>
+    </div>
+    <div th:if="${error}" class="bg-red-50 text-red-800 border-l-4 border-red-500 p-3 rounded-lg mb-4 flex items-center gap-3 animate-slide-in-down">
+        <span class="text-xl">❌</span>
+        <span th:text="${error}"></span>
+    </div>
+
+    <!-- Statistics -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10 animate-fade-in-up">
+        <div class="stat-card bg-white p-6 rounded-3xl text-center shadow-primary transition-all duration-300 hover:-translate-y-1 hover:shadow-primary-hover relative overflow-hidden cursor-default">
+            <div class="text-4xl mb-2"></div>
+            <!-- Nombre total de clients -->
+            <div class="text-3xl font-bold text-primary-700 mb-2"
+                 th:text="${clients.size()}">0</div>
+            <div class="text-slate-600 font-semibold text-lg">Total Clients</div>
+        </div>
+        <div class="stat-card bg-white p-6 rounded-3xl text-center shadow-primary transition-all duration-300 hover:-translate-y-1 hover:shadow-primary-hover relative overflow-hidden cursor-default">
+            <div class="text-4xl mb-2"></div>
+            <!-- Nombre total de factures -->
+            <div class="text-3xl font-bold text-primary-700 mb-2"
+                 th:text="${factures.size()}">0</div>
+            <div class="text-slate-600 font-semibold text-lg">Total Factures</div>
+        </div>
+        <div class="stat-card bg-white p-6 rounded-3xl text-center shadow-primary transition-all duration-300 hover:-translate-y-1 hover:shadow-primary-hover relative overflow-hidden cursor-default">
+            <div class="text-4xl mb-2"></div>
+            <!-- Nombre de clients particuliers (simplifié) -->
+            <div class="text-3xl font-bold text-primary-700 mb-2"
+                 th:text="${#lists.size(clients.?[typeClient == 'Particulier'])}">0</div>
+            <div class="text-slate-600 font-semibold text-lg">Particuliers</div>
+        </div>
+        <div class="stat-card bg-white p-6 rounded-3xl text-center shadow-primary transition-all duration-300 hover:-translate-y-1 hover:shadow-primary-hover relative overflow-hidden cursor-default">
+            <div class="text-4xl mb-2"></div>
+            <!-- Nombre de clients entreprises (simplifié) -->
+            <div class="text-3xl font-bold text-primary-700 mb-2"
+                 th:text="${#lists.size(clients.?[typeClient == 'Entreprise'])}">0</div>
+            <div class="text-slate-600 font-semibold text-lg">Entreprises</div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex flex-wrap justify-center gap-3 mb-8">
+        <button class="tab-btn px-6 py-3 bg-white border-2 border-primary-100 rounded-full text-sm font-semibold cursor-pointer transition-all duration-300 shadow-lg text-primary-600 hover:-translate-y-0.5 hover:scale-105 hover:shadow-xl hover:border-primary-500" data-tab="clients">Gestion Clients</button>
+        <button class="tab-btn px-6 py-3 bg-white border-2 border-primary-100 rounded-full text-sm font-semibold cursor-pointer transition-all duration-300 shadow-lg text-primary-600 hover:-translate-y-0.5 hover:scale-105 hover:shadow-xl hover:border-primary-500" data-tab="factures"> Gestion Factures</button>
+        <button class="tab-btn px-6 py-3 bg-white border-2 border-primary-100 rounded-full text-sm font-semibold cursor-pointer transition-all duration-300 shadow-lg text-primary-600 hover:-translate-y-0.5 hover:scale-105 hover:shadow-xl hover:border-primary-500" data-tab="nouveau"> Nouveau Client</button>
+    </div>
+    <form method="get" action="/" class="mb-4 flex gap-2">
+        <input type="text" name="searchClient"
+               placeholder="Rechercher par nom client..."
+               th:value="${searchClient}"
+               class="w-full p-2 border-2 border-primary-100 rounded-lg focus:outline-none focus:border-primary-500" />
+        <button type="submit" class="px-4 py-2 bg-gradient-blue text-white rounded-lg font-semibold hover:scale-105 transition-transform">
+            Rechercher
+        </button>
+        <!-- Nouveau bouton Vider -->
+        <button type="button" id="btnVider" class="px-4 py-2 bg-gray-300 text-slate-700 rounded-lg font-semibold hover:scale-105 transition-transform">
+            Vider
+        </button>
+    </form>
+
+    <!-- Formulaire de filtrage -->
+    <form method="get" action="/" class="mb-4 flex flex-wrap gap-4 items-end w-full">
+        <div class="flex flex-col flex-1 min-w-[200px]">
+            <label class="text-sm font-semibold text-slate-700">Montant minimum (DH)</label>
+            <input type="number" name="montantMin" step="0.01" min="0"
+                   th:value="${montantMin}"
+                   placeholder="Ex: 1000"
+                   class="w-full p-2 border-2 border-primary-100 rounded-lg focus:outline-none focus:border-primary-500"/>
+        </div>
+
+        <div class="flex flex-col flex-1 min-w-[200px]">
+            <label class="text-sm font-semibold text-slate-700">Fidélité minimum (ans, entreprises)</label>
+            <input type="number" name="fideliteMin" min="0"
+                   th:value="${fideliteMin}"
+                   placeholder="Ex: 2"
+                   class="w-full p-2 border-2 border-primary-100 rounded-lg focus:outline-none focus:border-primary-500"/>
+        </div>
+
+        <button type="submit"
+                class="px-4 py-2 bg-gradient-blue text-white rounded-lg font-semibold hover:scale-105 transition-transform">
+            Filtrer
+        </button>
+
+        <a href="/"
+           class="px-4 py-2 bg-gray-300 text-slate-700 rounded-lg font-semibold hover:bg-gray-400 transition-colors">
+            Vider
+        </a>
+    </form>
+
+
+    <!-- Tab: Clients -->
+    <div id="tab-clients" class="tab-content bg-white rounded-3xl p-8 shadow-primary mb-8 overflow-hidden animate-slide-in-right">
+        <div class="flex justify-between items-center mb-4">
+            <div class="text-2xl font-bold text-primary-700">Liste des Clients</div>
+        </div>
+        <!-- Gère le cas où 'clients' est nul ou vide -->
+        <div th:if="${clients == null or #lists.isEmpty(clients)}"
+             class="text-center py-10 text-slate-500 animate-fade-in">
+            <div class="text-6xl mb-3 opacity-60"></div>
+            <div class="text-lg text-slate-600">Aucun client pour le moment</div>
+            <p class="mt-3 text-slate-500">Cliquez sur "Nouveau Client" pour ajouter votre premier client</p>
+        </div>
+        <div th:if="${clients != null and !#lists.isEmpty(clients)}" class="overflow-x-auto">
+            <table class="w-full border-collapse">
+                <thead>
+                <tr class="bg-gradient-blue text-white">
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">ID</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Nom</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Montant</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Type</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Fidélité</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Remise</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Actions</th>
+                </tr>
+                </thead>
+                <tbody class="table-hover">
+                <tr th:each="client : ${clients}" class="border-b border-slate-100">
+                    <td class="px-4 py-3 font-semibold" th:text="${client.idClient}">C001</td>
+                    <td class="px-4 py-3" th:text="${client.nom}">Nom Client</td>
+                    <td class="px-4 py-3">
+                        <span class="font-bold text-green-600" th:text="${#numbers.formatDecimal(client.montant, 1, 2)} + ' DH'">0.00 DH</span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span th:if="${client.typeClient == 'Particulier'}" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary-100 text-primary-700"> Particulier</span>
+                        <span th:if="${client.typeClient == 'Entreprise'}" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800"> Entreprise</span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span th:if="${client.typeClient == 'Entreprise'}" th:text="${client.fidelite} + ' ans'">0 ans</span>
+                        <span th:if="${client.typeClient == 'Particulier'}">-</span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="bg-primary-600 text-white px-2 py-1 rounded-full text-xs font-bold" th:if="${client.typeClient == 'Entreprise'}" th:text="${client.remisePourcentage}">0%</span>
+                        <span th:if="${client.typeClient == 'Particulier'}">0%</span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex gap-2">
+                            <form th:action="@{/facture/create}" method="post" style="display:inline;">
+                                <input type="hidden" name="clientId" th:value="${client.id}" />
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                <button type="submit" class="btn-action inline-flex items-center gap-2 px-3 py-2 bg-gradient-green text-white rounded-lg text-sm font-semibold transition-transform duration-200 hover:scale-105" title="Créer une facture"> Créer Facture</button>
+                            </form>
+                            <form th:action="@{/client/delete/{id}(id=${client.id})}" method="post" style="display:inline;" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce client ?');">
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                <button type="submit" class="btn-action inline-flex items-center gap-2 px-3 py-2 bg-gradient-red text-white rounded-lg text-sm font-semibold transition-transform duration-200 hover:scale-105" title="Supprimer le client">️ Supprimer</button>
+                            </form>
+                            <button type="button"
+                                    class="btn-action inline-flex items-center gap-2 px-3 py-2 bg-yellow-500 text-white rounded-lg text-sm font-semibold transition-transform duration-200 hover:scale-105"
+                                    th:attr="data-id=${client.idClient}"
+                                    onclick="openEditModal(this)">
+                                Modifier
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="editClientModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+            <div class="bg-white rounded-3xl p-8 w-96 relative">
+                <h2 class="text-xl font-bold text-primary-700 mb-4">Modifier Client</h2>
+                <form id="editClientForm" method="post" th:action="@{/client/update}">
+                    <input type="hidden" name="idClient" id="edit-idClient"/>
+                    <div class="mb-3">
+                        <label>Nom:</label>
+                        <input type="text" name="nom" id="edit-nom" class="w-full border rounded p-2"/>
+                    </div>
+                    <div class="mb-3">
+                        <label>Montant:</label>
+                        <input type="number" name="montant" id="edit-montant" class="w-full border rounded p-2"/>
+                    </div>
+                    <div class="mb-3" id="edit-fidelite-group" style="display:none;">
+                        <label>Années de Fidélité:</label>
+                        <input type="number" name="fidelite" id="edit-fidelite" class="w-full border rounded p-2" min="0" max="50"/>
+                    </div>
+                    <div class="flex justify-end gap-2 mt-4">
+                        <button type="button" class="px-4 py-2 bg-gray-300 rounded" onclick="closeEditModal()">Fermer</button>
+                        <button type="submit" class="px-4 py-2 bg-gradient-blue text-white rounded">OK</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Tab: Factures -->
+    <div id="tab-factures" class="tab-content hidden bg-white rounded-3xl p-8 shadow-primary mb-8 overflow-hidden animate-slide-in-right">
+        <div class="flex justify-between items-center mb-4">
+            <div class="text-2xl font-bold text-primary-700"> Liste des Factures</div>
+        </div>
+        <div th:if="${#lists.isEmpty(factures)}" class="text-center py-10 text-slate-500 animate-fade-in">
+            <div class="text-6xl mb-3 opacity-60"></div>
+            <div class="text-lg text-slate-600">Aucune facture créée</div>
+            <p class="mt-3 text-slate-500">Créez une facture depuis la liste des clients</p>
+        </div>
+        <div th:if="${!#lists.isEmpty(factures)}" class="overflow-x-auto">
+            <table class="w-full border-collapse">
+                <thead>
+                <tr class="bg-gradient-blue text-white">
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">N° Facture</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Client</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Type Client</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Date</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Nb Postes</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Total TTC</th>
+                    <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider">Actions</th>
+                </tr>
+                </thead>
+                <tbody class="table-hover">
+                <tr th:each="facture : ${factures}" class="border-b border-slate-100">
+                    <td class="px-4 py-3 font-semibold" th:text="'#' + ${facture.id}">#1</td>
+                    <td class="px-4 py-3" th:text="${facture.client.nom}">Client Name</td>
+                    <td class="px-4 py-3">
+                        <span th:if="${facture.client.typeClient == 'Particulier'}" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary-100 text-primary-700">Particulier</span>
+                        <span th:if="${facture.client.typeClient == 'Entreprise'}" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800">Entreprise</span>
+                    </td>
+                    <td class="px-4 py-3" th:text="${#temporals.format(facture.dateFacture, 'dd/MM/yyyy')}">01/12/2025</td>
+                    <td class="px-4 py-3" th:text="${facture.postes.size()}">0</td>
+                    <td class="px-4 py-3"><span class="font-bold text-green-600" th:text="${#numbers.formatDecimal(facture.calculerTotalTTC(),1,2)} + ' DH'">0.00 DH</span></td>
+                    <td class="px-4 py-3">
+                        <div class="flex gap-2 flex-wrap">
+                            <a th:href="@{/facture/pdf/{id}(id=${facture.id})}"
+                               class="btn-action inline-flex items-center gap-2 px-3 py-2 bg-gradient-purple text-white rounded-lg text-sm font-semibold transition-transform duration-200 hover:scale-105"
+                               title="Exporter en PDF"
+                               target="_blank">
+                                Export PDF
+                            </a>
+                            <form th:action="@{/facture/delete/{id}(id=${facture.id})}" method="post" style="display:inline;" onsubmit="return confirm('Confirmez-vous la suppression de cette facture ?');">
+                                <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                                <button type="submit" class="btn-action inline-flex items-center gap-2 px-3 py-2 bg-gradient-red text-white rounded-lg text-sm font-semibold transition-transform duration-200 hover:scale-105" title="Supprimer la facture"> Supprimer</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Tab: Nouveau Client -->
+    <div id="tab-nouveau" class="tab-content hidden bg-white rounded-3xl p-8 shadow-primary mb-8 overflow-hidden animate-slide-in-right">
+        <div class="bg-cyan-50 text-cyan-800 border-l-4 border-cyan-500 p-3 rounded-lg mb-6 flex items-center gap-3">
+            <span class="text-xl">ℹ️</span>
+            <div>
+                <strong>Information:</strong> Choisissez le type de client que vous souhaitez ajouter. Les clients entreprises bénéficient de remises selon leur fidélité.
+            </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Client Particulier Form -->
+            <div class="card bg-white rounded-3xl p-8 shadow-primary transition-all duration-300 hover:shadow-primary-hover border border-primary-100">
+                <div class="flex items-center gap-4 mb-5 pb-3 border-b-4 border-primary-500">
+                    <div class="text-2xl"></div>
+                    <h2 class="text-xl font-bold text-primary-700">Client Particulier</h2>
+                </div>
+                <form th:action="@{/client/particulier}" method="post" class="space-y-4">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                    <div class="form-group">
+                        <label class="block mb-2 text-slate-700 font-semibold text-sm"><span class="inline-block align-middle mr-1" style="font-size: 1.2em;"></span> Nom Complet:</label>
+                        <input type="text" name="nom" placeholder="Ex: Ahmed Bennani" required class="w-full p-3 border-2 border-primary-100 rounded-xl text-sm bg-slate-50 transition-all focus:outline-none focus:border-primary-500 focus:shadow-md focus:bg-white" />
+                    </div>
+                    <div class="form-group">
+                        <label class="block mb-2 text-slate-700 font-semibold text-sm"><span class="inline-block align-middle mr-1" style="font-size: 1.2em;"></span> Montant:</label>
+                        <input type="number" name="montant" step="0.01" placeholder="Ex: 1000.00" required min="0" class="w-full p-3 border-2 border-primary-100 rounded-xl text-sm bg-slate-50 transition-all focus:outline-none focus:border-primary-500 focus:shadow-md focus:bg-white" />
+                    </div>
+                    <div class="mb-4 p-3 rounded-xl bg-blue-50 text-primary-700 font-semibold border-l-4 border-primary-500">
+                        Remise: 0% pour les particuliers
+                    </div>
+                    <button type="submit" class="w-full py-3.5 bg-gradient-blue text-white rounded-xl text-base font-bold cursor-pointer transition-all duration-300 relative overflow-hidden btn-shine hover:scale-105 hover:shadow-lg">
+                         Ajouter Client Particulier
+                    </button>
+                </form>
+            </div>
+
+            <!-- Client Entreprise Form -->
+            <div class="card bg-white rounded-3xl p-8 shadow-primary transition-all duration-300 hover:shadow-primary-hover border border-primary-100">
+                <div class="flex items-center gap-4 mb-5 pb-3 border-b-4 border-primary-500">
+                    <div class="text-2xl"></div>
+                    <h2 class="text-xl font-bold text-primary-700">Client Entreprise</h2>
+                </div>
+                <form th:action="@{/client/entreprise}" method="post" class="space-y-4">
+                    <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+
+                    <div class="form-group">
+                        <label class="block mb-2 text-slate-700 font-semibold text-sm"><span class="inline-block align-middle mr-1" style="font-size: 1.2em;"></span> Nom Entreprise:</label>
+                        <input type="text" name="nom" placeholder="Ex: Maroc Telecom" required class="w-full p-3 border-2 border-primary-100 rounded-xl text-sm bg-slate-50 transition-all focus:outline-none focus:border-primary-500 focus:shadow-md focus:bg-white" />
+                    </div>
+                    <div class="form-group">
+                        <label class="block mb-2 text-slate-700 font-semibold text-sm"><span class="inline-block align-middle mr-1" style="font-size: 1.2em;"></span> Montant:</label>
+                        <input type="number" name="montant" step="0.01" placeholder="Ex: 10000.00" required min="0" class="w-full p-3 border-2 border-primary-100 rounded-xl text-sm bg-slate-50 transition-all focus:outline-none focus:border-primary-500 focus:shadow-md focus:bg-white" />
+                    </div>
+                    <div class="form-group">
+                        <label class="block mb-2 text-slate-700 font-semibold text-sm"><span class="inline-block align-middle mr-1" style="font-size: 1.2em;"></span> Années de Fidélité:</label>
+                        <input type="number" name="fidelite" placeholder="Ex: 5" required min="0" max="50" class="w-full p-3 border-2 border-primary-100 rounded-xl text-sm bg-slate-50 transition-all focus:outline-none focus:border-primary-500 focus:shadow-md focus:bg-white" />
+                    </div>
+                    <div class="mb-4 p-3 rounded-xl bg-blue-50 text-primary-700 font-semibold border-l-4 border-primary-500">
+                        Remises: <br>• 5% si fidélité ≥ 2 ans<br>• 10% si fidélité ≥ 5 ans
+                    </div>
+                    <button type="submit" class="w-full py-3.5 bg-gradient-blue text-white rounded-xl text-base font-bold cursor-pointer transition-all duration-300 relative overflow-hidden btn-shine hover:scale-105 hover:shadow-lg">
+                         Ajouter Client Entreprise
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    (function() {
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        function setActive(tabName, clickedBtn) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('active', 'bg-gradient-blue', 'text-white', 'border-primary-500');
+            });
+            const tab = document.getElementById('tab-' + tabName);
+            if (tab) tab.classList.remove('hidden');
+            if (clickedBtn) {
+                clickedBtn.classList.add('active', 'bg-gradient-blue', 'text-white', 'border-primary-500');
+            }
+
+        }
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                const tabName = this.getAttribute('data-tab');
+                setActive(tabName, this);
+            });
+        });
+        // Check if there's an activeTab from the server (Thymeleaf will replace this)
+        const serverActiveTab = /*[[${activeTab}]]*/ 'clients';
+        const activeTab = serverActiveTab && serverActiveTab !== '' ? serverActiveTab : 'clients';
+        const activeButton = document.querySelector('.tab-btn[data-tab="' + activeTab + '"]');
+        setActive(activeTab, activeButton);
+    })();
+
+    (function() {
+        const flashes = document.querySelectorAll('.bg-green-50, .bg-red-50');
+        if (!flashes.length) return;
+        flashes.forEach(el => {
+            setTimeout(() => {
+                el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-10px)';
+                setTimeout(() => el.remove(), 500);
+            }, 5000);
+        });
+    })();
+    function openEditModal(button) {
+    const id = button.getAttribute('data-id');
+    fetch(`/client/${id}`)
+        .then(res => res.json())
+        .then(client => {
+            document.getElementById('edit-idClient').value = client.idClient;
+            document.getElementById('edit-nom').value = client.nom;
+            document.getElementById('edit-montant').value = client.montant;
+
+            // Si client entreprise -> afficher fidélité
+            if(client.typeClient === 'Entreprise'){
+                document.getElementById('edit-fidelite-group').style.display = 'block';
+                document.getElementById('edit-fidelite').value = client.fidelite;
+            } else {
+                document.getElementById('edit-fidelite-group').style.display = 'none';
+                document.getElementById('edit-fidelite').value = '';
+            }
+
+            document.getElementById('editClientModal').classList.remove('hidden');
+        });
+}
+
+function closeEditModal() {
+    document.getElementById('editClientModal').classList.add('hidden');
+}
+
+document.getElementById('btnVider').addEventListener('click', function() {
+        const searchInput = document.querySelector('input[name="searchClient"]');
+        if(searchInput) searchInput.value = ''; // Vide le champ
+        this.closest('form').submit();         // Soumet le formulaire pour recharger la liste complète
+    });
+</script>
+</body>
+</html>
